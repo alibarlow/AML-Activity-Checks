@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payroll Bureau Portal – AML Checks</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:13px;color:#333;background:#f4f5f7;display:flex;flex-direction:column;min-height:100vh}
+.header{background:#1a9e8a;color:white;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-logo{font-size:16px;font-weight:bold;letter-spacing:.3px}
+.header-user{font-size:12px;opacity:.9}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:210px;background:white;border-right:1px solid #e0e0e0;flex-shrink:0;padding:16px 0}
+.sidebar-item{display:block;padding:10px 20px;color:#555;text-decoration:none;font-size:13px;cursor:pointer;border-left:3px solid transparent}
+.sidebar-item:hover{background:#f5f5f5}
+.sidebar-item.active{background:#e8f7f5;color:#1a9e8a;font-weight:bold;border-left-color:#1a9e8a}
+.main{flex:1;overflow-y:auto;padding:24px}
+.page-title{font-size:18px;font-weight:bold;color:#222;margin-bottom:4px}
+.page-subtitle{font-size:13px;color:#666;margin-bottom:20px}
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:white;border-radius:4px;padding:18px 20px;border:1px solid #e0e0e0}
+.stat-label{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.stat-value{font-size:30px;font-weight:bold;color:#222}
+.stat-value.teal{color:#1a9e8a}
+.stat-value.amber{color:#e67e00}
+.stat-value.red{color:#c0392b}
+.filters-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.sel-wrap{position:relative;display:inline-block}
+.sel-wrap::after{content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #555;pointer-events:none}
+select.csel{appearance:none;-webkit-appearance:none;background:white;border:1px solid #ccc;border-radius:3px;padding:6px 28px 6px 10px;font-family:Arial,sans-serif;font-size:13px;color:#333;cursor:pointer;outline:none;min-width:145px}
+select.csel:focus{border-color:#1a9e8a}
+.spacer{flex:1}
+.btn{padding:7px 16px;border-radius:3px;font-family:Arial,sans-serif;font-size:13px;cursor:pointer;border:none}
+.btn-teal{background:#1a9e8a;color:white}
+.btn-teal:hover{background:#158a78}
+.btn-outline{background:white;color:#333;border:1px solid #ccc}
+.btn-outline:hover{background:#f5f5f5}
+.table-wrap{background:white;border-radius:4px;border:1px solid #e0e0e0;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:#f8f8f8;padding:10px 14px;text-align:left;font-size:11px;color:#555;font-weight:bold;border-bottom:1px solid #e0e0e0;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:#f9fffe}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;white-space:nowrap}
+.b-count{background:#e8f7f5;color:#1a9e8a}
+.b-pending{background:#fff3e0;color:#e67e00}
+.b-submitted{background:#e3f2fd;color:#1565c0}
+.b-sar{background:#fdecea;color:#c0392b}
+.b-noaction{background:#e8f5e9;color:#2e7d32}
+.pill{display:inline-block;background:#f0f0f0;color:#555;border-radius:10px;padding:2px 8px;font-size:11px;margin:1px 1px 1px 0}
+.rev-link{color:#1a9e8a;text-decoration:none;font-size:12px}
+.rev-link:hover{text-decoration:underline}
+.no-results{padding:32px;text-align:center;color:#999}
+.back-btn{display:inline-flex;align-items:center;gap:6px;color:#1a9e8a;background:none;border:none;font-family:Arial;font-size:13px;cursor:pointer;margin-bottom:16px;padding:0}
+.back-btn:hover{text-decoration:underline}
+.detail-header{background:white;border:1px solid #e0e0e0;border-radius:4px;padding:18px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
+.detail-name{font-size:18px;font-weight:bold;color:#222}
+.detail-gid{font-size:13px;color:#666;margin-top:4px}
+.flag-card{background:white;border:1px solid #e0e0e0;border-radius:4px;margin-bottom:16px;overflow:hidden}
+.flag-card-hdr{padding:14px 18px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flag-card-body{padding:16px 18px}
+.flag-detail{color:#444;line-height:1.65;margin-bottom:16px;font-size:13px}
+.ft-badge{display:inline-block;padding:3px 10px;border-radius:3px;font-size:12px;font-weight:bold}
+.ft-pay{background:#fff8e1;color:#f57f17}
+.ft-data{background:#e3f2fd;color:#1565c0}
+.ft-head{background:#f3e5f5;color:#6a1b9a}
+.workflow{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+.stage{border:1px solid #ddd;border-radius:4px;padding:14px}
+.stage.locked{background:#fafafa;opacity:.6;pointer-events:none}
+.stage-title{font-size:11px;font-weight:bold;color:#555;text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.chk-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.chk-row input[type=checkbox]{margin-top:2px;accent-color:#1a9e8a;width:14px;height:14px;flex-shrink:0;cursor:pointer}
+.chk-row label{font-size:13px;color:#333;cursor:pointer}
+.field-label{display:block;font-size:12px;font-weight:bold;color:#555;margin-top:10px;margin-bottom:4px}
+textarea.rnotes{width:100%;padding:8px 10px;font-family:Arial;font-size:12px;color:#333;border:1px solid #ccc;border-radius:3px;resize:vertical;min-height:68px}
+textarea.rnotes:focus{border-color:#1a9e8a;outline:none}
+input.sar-ref{width:100%;padding:6px 10px;font-family:Arial;font-size:12px;border:1px solid #ccc;border-radius:3px}
+input.sar-ref:focus{border-color:#1a9e8a;outline:none}
+.retention{background:#fff8e1;border:1px solid #ffe082;border-radius:3px;padding:8px 12px;font-size:12px;color:#7a5800;margin-top:14px;display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.footer{background:#f0f0f0;border-top:1px solid #ddd;padding:8px 24px;font-size:11px;color:#777;flex-shrink:0}
+@media(max-width:900px){.workflow{grid-template-columns:1fr}.stat-cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">Payroll Bureau Portal</div>
+  <div class="header-user">Welcome, AML Owner</div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <a class="sidebar-item" href="#">Bureau Homepage</a>
+    <a class="sidebar-item" href="#">Payroll Bureau</a>
+    <a class="sidebar-item" href="#">Billing Hub</a>
+    <a class="sidebar-item active" href="#">AML Checks</a>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+
+<footer class="footer">
+  Logged in as: AML Owner (bureau) &nbsp;|&nbsp; Current page: portal_modules_payroll_amlchecks &nbsp;|&nbsp; Browser: Edge | PC | Windows
+</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────
+
+const CLIENTS = [
+  {id:455,  name:'Fullers LIVE'},
+  {id:137,  name:'Rare Restaurants'},
+  {id:483,  name:'The Hippodrome Casino'},
+  {id:527,  name:'Buzzworks Holdings'},
+  {id:831,  name:'The Restaurant Group'},
+  {id:1305, name:'The Club Company'},
+  {id:498,  name:'Itsu'},
+  {id:1343, name:'Bob and Berts'},
+];
+
+const FLAGS = {
+  // ── MAY 2026 ──
+  'f455m1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Correction Spike',
+    detail:'Employee James Mitchell (EMP4821) at The Counting House, Chiswick received an off-cycle pay correction of £2,340 on 8 May 2026, representing 32% above his standard monthly salary of £1,770. No corresponding authorisation form was found in the payroll system. A second correction of £890 was processed for the same employee on 14 May 2026, with the note field left blank on both entries.'},
+  'f455m2':{type:'data', label:'Data integrity',    check:'Data Integrity – Duplicate Bank Details',
+    detail:'Bank account ending 4471 (sort code 20-14-07) is registered against two active employees: Laura Fenwick (EMP3302) at The Ale & Compass, Ealing and Daniel Rowe (EMP3303) at Griffin Park Tap, Brentford. Both records were added to payroll within 48 hours of each other on 5 May 2026. Neither employee has a right-to-work document held on file with the bureau.'},
+  'f137m1':{type:'data', label:'Data integrity',    check:'Data Integrity – NI Number Conflict',
+    detail:'National Insurance number NW456123C is recorded against two employees: Sophie Halliday (EMP0911) at Bluebird, Chelsea and Marcus Tan (EMP1042) at Gaucho Tower Bridge. Sophie was marked as a leaver on 30 April 2026 but remains active in the payroll system drawing a salary of £2,100/month. Marcus was added as a new starter on 3 May 2026 under the same NI number, with no flag raised by the onboarding system.'},
+  'f483m1':{type:'head', label:'Headcount change',  check:'Headcount – Unusual Leavers Spike',
+    detail:'Cranbourn Street site recorded 11 leavers within a 6-day window (5–10 May 2026), against a 12-month average of 2.1 leavers per month. Seven of the departures were Croupier or Pit Supervisor roles. Final pay for three individuals — EMP7741 (£1,350), EMP7743 (£1,200), and EMP7748 (£1,450) — was processed without line-manager sign-off in the payroll authorisation workflow.'},
+  'f483m2':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Rate Exceeds Band',
+    detail:'Dealer Trainee Priya Sharma (EMP8801) at Cranbourn Street received gross pay of £3,960 in May 2026, 47% above the Grade 2 ceiling of £2,690. No promotion record or band-change form is logged. Her hourly rate was updated from £13.50 to £20.85 on 29 April 2026 with no approver name captured in the payroll audit trail.'},
+  'f527m1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Ghost Employee Pattern',
+    detail:'Employee Thomas Burns (EMP2200) at Topolabamba, Glasgow has received monthly payments of £1,620 for six consecutive months, yet has not clocked any shifts in the scheduling system since November 2025. No active employment contract is held by HR. A second employee, Claire Sutton (EMP2201), at the same site shows an identical pattern beginning December 2025, with cumulative payments totalling £9,450 across the period.'},
+  'f527m2':{type:'data', label:'Data integrity',    check:'Data Integrity – Repeated Bank Account Changes',
+    detail:'Bank account details were changed three times in 30 days for Keiran Walsh (EMP5541) at Barca Bar & Kitchen, Edinburgh: changes were submitted on 1 May, 9 May, and 17 May 2026. The final account (ending 8823, sort code 83-26-28) differs from all previous accounts on record. All three changes were made via employee self-service without a manager verification step. Gross pay for the period was £1,755.'},
+  'f831m1':{type:'head', label:'Headcount change',  check:'Headcount – New Starter Payroll Inactivity',
+    detail:'Four new starters were added to payroll for Frankie & Benny\'s, Birmingham on 2 May 2026: Amir Hussain (EMP6610), Jade Pearce (EMP6611), Scott McLaren (EMP6612), and Nadia Romano (EMP6613). None of the four have shift entries or time-and-attendance records for May 2026, yet all received standard monthly salary payments of £1,620–£1,755, equivalent to 120–130 hours at £13.50/hr.'},
+  'f1305m1':{type:'data',label:'Data integrity',    check:'Data Integrity – Missing Onboarding Records',
+    detail:'Six employees added at The Club Chelmsford between 20 April and 5 May 2026 have no completed right-to-work verification on file. Employees affected: EMP9101 (Greenkeeper, £1,620/mo), EMP9102 (Events Coordinator, £2,160/mo), EMP9103 (Catering Supervisor, £1,890/mo), EMP9104 (Bar Supervisor, £1,755/mo), EMP9105 (Receptionist, £1,620/mo), EMP9106 (Assistant Pro, £2,100/mo). All six have received at least one monthly salary payment.'},
+  'f1305m2':{type:'head',label:'Headcount change',  check:'Headcount – Rapid Single-Day Site Expansion',
+    detail:'The Club Woburn added 19 employees in a single batch on 1 May 2026, raising site headcount from 34 to 53 — a 56% increase in one day. Payroll for the 19 new starters totalled £31,752 gross for the month. Seven of the 19 are listed with identical start dates and share the same emergency contact: Patricia Wells, 07711 223344. No recruitment authorisation paperwork has been submitted to the bureau for any of the new starters.'},
+  'f498m1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Repeated Small Corrections',
+    detail:'Itsu Liverpool Street processed five pay correction runs in May 2026 for Kitchen Operative Blessing Okafor (EMP1771): corrections of £340, £275, £490, £215, and £310 applied on 2, 7, 12, 17, and 22 May 2026, totalling £1,630 in additions to a base salary of £1,620. All five correction notes reference "rota adjustment"; no supporting rota records are attached to any of the transactions.'},
+  'f1343m1':{type:'head',label:'Headcount change',  check:'Headcount – Bulk Same-Day Leaver Event',
+    detail:'Bob and Berts Victoria Square, Belfast recorded 9 leavers on a single payroll run date of 15 May 2026, all in Front of House roles. Final pay totalled £14,985 gross, including accrued holiday averaging £534 per head. No settlement agreements or redundancy documentation has been submitted to the bureau for any of the nine departures.'},
+  'f1343m2':{type:'pay', label:'Pay anomaly',       check:'Pay Value Anomaly – Out-of-Hours Rate Override',
+    detail:'Employee Caitlin Moore (EMP3391) at Bob and Berts, Derry had her hourly rate overridden from £13.50 to £18.40 on 8 May 2026. No promotion form or HR sign-off is on record. The change resulted in gross pay of £2,944 for the month against a contract entitlement of £2,160. The rate override log shows the change was made at 23:14, outside normal operating hours, by a payroll user whose access has not been reviewed since 2024.'},
+
+  // ── APRIL 2026 ──
+  'f455a1':{type:'data', label:'Data integrity',    check:'Data Integrity – Post-Termination Active Employee',
+    detail:'Robert Cairns (EMP4400) at The Mawson Arms, Chiswick was marked as a leaver effective 28 February 2026. He remained active in the payroll system and received salary of £1,890 in March 2026 and £1,890 in April 2026 — a total of £3,780 paid after the stated termination date. The payroll record shows no amended end date and no overpayment recovery process has been initiated.'},
+  'f137a1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Self-Approved Director Override',
+    detail:'A manual pay override of £8,500 was applied to EMP0005 (Director – Strategic Projects) at Bluebird, Chelsea on 17 April 2026, in addition to a monthly salary of £6,200. The override was approved by the same user who processed it. No supporting documentation — bonus agreement, board resolution, or contractual supplement — has been submitted. This is the third such override for the same employee in six months, totalling £24,500.'},
+  'f137a2':{type:'data', label:'Data integrity',    check:'Data Integrity – Shared Address Cluster',
+    detail:'Seven new starters at Gaucho Piccadilly (added 1–5 April 2026) share the same registered home address: 47 Hanbury Street, London E1 6QR. Roles include Waiter, Kitchen Porter, and Bar Back; monthly salaries range from £1,620 to £1,890. No right-to-work documents are on file for five of the seven. The address is registered to a third-party recruitment agency not on the bureau\'s approved supplier list.'},
+  'f483a1':{type:'data', label:'Data integrity',    check:'Data Integrity – Payroll Admin Self-Pay Corrections',
+    detail:'Payroll administrator Helen Cross (EMP0088) at Cranbourn Street processed three of her own pay corrections in April 2026, totalling £1,240. The system permitted self-authorisation due to a missing approval-chain configuration for admin-grade users. Corrections were dated 3 April (£380), 14 April (£510), and 28 April (£350). No secondary authoriser reviewed any of the three transactions.'},
+  'f483a2':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Late-Night Shared-Login Processing',
+    detail:'Four salary top-ups totalling £6,820 were processed between 22:00 and 02:30 on the night of 11–12 April 2026 for Croupier-grade employees EMP7210 (£1,400), EMP7214 (£1,820), EMP7219 (£2,100), and EMP7223 (£1,500). No approver is recorded for any transaction. Audit logs show the processing user account was the generic "PAYROLL_ADMIN" shared login, which is not assigned to any named individual.'},
+  'f527a1':{type:'head', label:'Headcount change',  check:'Headcount – Seasonal Intake Anomaly',
+    detail:'Buzzworks Holdings added 24 new employees across Airth Castle Hotel and Hurricane Bar, Bearsden in the first week of April 2026. Historical data shows the combined average April intake for these two sites is 3–5 employees. Sixteen of the 24 are on zero-hours contracts and received guaranteed minimum payments of £1,620 in their first month despite no shift records being submitted. No seasonal workforce declaration has been received by the bureau for this period.'},
+  'f831a1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Split Payment Pattern',
+    detail:'For the April 2026 payroll run, Chiquito Lakeside processed an unusual split-payment structure for six employees: each received their regular salary via BACS plus a separate "supplemental" payment of £450–£780 via Faster Payments to accounts not previously on file. Employees affected: EMP5501, EMP5504, EMP5508, EMP5511, EMP5514, EMP5519. No supplemental payment policy exists in the employee handbook held by the bureau.'},
+  'f498a1':{type:'data', label:'Data integrity',    check:'Data Integrity – Missing NI and Duplicate Flag',
+    detail:'Fatima Al-Hassan (EMP1881) at Itsu Canary Wharf has been active since January 2026 with no National Insurance number recorded; PAYE deductions have been calculated at the emergency rate throughout, costing the employee an estimated £840 in excess tax. A separate employee, Michael Boateng (EMP1882), added to the same site on 1 April 2026, carries NI number JK987654A — an identifier flagged against an individual with a prior right-to-work issue at a different bureau client in January 2026.'},
+  'f1343a1':{type:'pay', label:'Pay anomaly',       check:'Pay Value Anomaly – Backdated Salary Increase',
+    detail:'Ryan Doherty (EMP3310) at Bob and Berts, Belfast City Centre received a backdated salary increase of £420/month applied retroactively for six months (October 2025–March 2026), resulting in a lump-sum back-payment of £2,520 in the April 2026 payroll run. The increase was applied by MGMT_USER_14 with no supporting HR change form, pay review record, or contractual amendment on file.'},
+
+  // ── MARCH 2026 ──
+  'f455r1':{type:'head', label:'Headcount change',  check:'Headcount – Ghost Employee Confirmed',
+    detail:'Following investigation of a February 2026 flag, Alan Drummond (EMP4100) at The Windmill, Clapham was confirmed as a ghost employee. He received 14 monthly payments of £1,890 (total: £26,460) between January 2025 and February 2026, with no clocking records, no shift assignments, and no manager acknowledgement of his role at any point. The case was referred to the MLRO for SAR consideration on 28 February 2026.'},
+  'f137r1':{type:'head', label:'Headcount change',  check:'Headcount – Rapid Leaver-Replacement Cycling',
+    detail:'Gaucho Tower Bridge cycled through 7 Kitchen Porter positions between January and March 2026, each lasting an average of 3.2 weeks. Each departure triggered a final pay run including accrued holiday; total final payments across the 7 individuals amounted to £6,124. Replacements were consistently added within 2 days of each departure, maintaining continuous payroll activity. This pattern is consistent with structured short-term payroll cycling.'},
+  'f483r1':{type:'pay',  label:'Pay anomaly',       check:'Pay Value Anomaly – Undocumented Salary Advances',
+    detail:'Three employees at Cranbourn Street — Dealer Aaron Webb (EMP7310), Floor Manager Sandra Chu (EMP7311), and Pit Supervisor Oliver Grant (EMP7312) — each received payroll-processed "salary advances" of £1,000 in March 2026, applied on 5, 12, and 19 March 2026 respectively. No advance policy document is held on record. None of the advances appear to have been deducted from subsequent salary runs; gross pay for the three employees combined was £18,540 for the month.'},
+  'f1305r1':{type:'pay', label:'Pay anomaly',       check:'Pay Value Anomaly – Inflated Contractor Rate',
+    detail:'Contractor Jason Patel (EMP9021) at The Club Stoke Park was billed at £285/day for 21 days in March 2026, totalling £5,985. The standard rate for his grade (Events Support) is £145–£175/day. No amended contract or rate approval is on file. The payment was processed by the same payroll user who created the contractor record three days earlier. A second contractor, EMP9022, shows an identical pattern with 18 days billed at £285/day, totalling £5,130.'},
+  'f1305r2':{type:'head',label:'Headcount change',  check:'Headcount – Overnight Headcount Surge',
+    detail:'The Club Wentworth added 31 employees in a single payroll batch on 28 February 2026, processed for the March 2026 pay run. Site headcount rose from 58 to 89 overnight. Of the 31 new starters, 14 share 4 unique emergency contact telephone numbers between them. Payroll for the new starters totalled £50,220 in March. Right-to-work documentation has been submitted for only 9 of the 31 individuals.'},
+  'f831r1':{type:'data', label:'Data integrity',    check:'Data Integrity – Reactivated Terminated Manager',
+    detail:'Former General Manager Patricia O\'Brien (EMP5001) at Frankie & Benny\'s, Leeds was issued a P45 on 14 February 2026 following redundancy. Her record was reactivated in the payroll system on 25 February 2026 — 11 days after termination — and she received £3,400 in March salary, her full monthly entitlement including management supplement. The admin account that performed the reactivation belongs to a user who has since also left the business.'},
+  'f498r1':{type:'head', label:'Headcount change',  check:'Headcount – Zero-Hours Payroll Surge',
+    detail:'Itsu Waterloo added 13 zero-hours employees during the week of 3–7 March 2026. In their first month all 13 received guaranteed pay of £1,620 — equivalent to 120 hours at £13.50/hr — despite the scheduling system recording a combined 312 hours worked (24 hours per employee on average). The difference represents 1,248 unworked paid hours totalling £16,848 across the group.'},
+  'f527r1':{type:'data', label:'Data integrity',    check:'Data Integrity – Simultaneous Multi-Site Employee Records',
+    detail:'Cross-site analysis identified three individuals on payroll at two Buzzworks sites simultaneously during March 2026: Connor Reid (NI: AB123456C) at Topolabamba Glasgow and Hurricane Bar Bearsden; Louise Park (NI: CD234567A) at Airth Castle Hotel and Topolabamba Edinburgh; Jamie Holt (NI: EF345678B) at two Edinburgh sites. Total double-counted payroll for the three individuals: £9,450 for the month.'},
+};
+
+const MONTHLY = {
+  'May 2026':[
+    {id:455,  flags:['f455m1','f455m2'], types:['Pay value anomalies','Employee data integrity'], last:'12 May 2026'},
+    {id:137,  flags:['f137m1'],           types:['Employee data integrity'],                       last:'12 May 2026'},
+    {id:483,  flags:['f483m1','f483m2'], types:['Headcount changes','Pay value anomalies'],        last:'12 May 2026'},
+    {id:527,  flags:['f527m1','f527m2'], types:['Pay value anomalies','Employee data integrity'],  last:'12 May 2026'},
+    {id:831,  flags:['f831m1'],           types:['Headcount changes'],                             last:'12 May 2026'},
+    {id:1305, flags:['f1305m1','f1305m2'],types:['Employee data integrity','Headcount changes'],   last:'12 May 2026'},
+    {id:498,  flags:['f498m1'],           types:['Pay value anomalies'],                           last:'12 May 2026'},
+    {id:1343, flags:['f1343m1','f1343m2'],types:['Headcount changes','Pay value anomalies'],       last:'12 May 2026'},
+  ],
+  'April 2026':[
+    {id:455,  flags:['f455a1'],           types:['Employee data integrity'],                       last:'10 Apr 2026'},
+    {id:137,  flags:['f137a1','f137a2'], types:['Pay value anomalies','Employee data integrity'],  last:'10 Apr 2026'},
+    {id:483,  flags:['f483a1','f483a2'], types:['Employee data integrity','Pay value anomalies'],  last:'10 Apr 2026'},
+    {id:527,  flags:['f527a1'],           types:['Headcount changes'],                             last:'10 Apr 2026'},
+    {id:831,  flags:['f831a1'],           types:['Pay value anomalies'],                           last:'10 Apr 2026'},
+    {id:498,  flags:['f498a1'],           types:['Employee data integrity'],                       last:'10 Apr 2026'},
+    {id:1343, flags:['f1343a1'],          types:['Pay value anomalies'],                           last:'10 Apr 2026'},
+  ],
+  'March 2026':[
+    {id:455,  flags:['f455r1'],           types:['Headcount changes'],                             last:'11 Mar 2026'},
+    {id:137,  flags:['f137r1'],           types:['Headcount changes'],                             last:'11 Mar 2026'},
+    {id:483,  flags:['f483r1'],           types:['Pay value anomalies'],                           last:'11 Mar 2026'},
+    {id:1305, flags:['f1305r1','f1305r2'],types:['Pay value anomalies','Headcount changes'],       last:'11 Mar 2026'},
+    {id:831,  flags:['f831r1'],           types:['Employee data integrity'],                       last:'11 Mar 2026'},
+    {id:498,  flags:['f498r1'],           types:['Headcount changes'],                             last:'11 Mar 2026'},
+    {id:527,  flags:['f527r1'],           types:['Employee data integrity'],                       last:'11 Mar 2026'},
+  ],
+};
+
+// Pre-seeded review states
+const SEED = {
+  // May – submitted
+  'f137m1':{sub:true, na1:false, aml:'Duplicate NI number confirmed with HMRC. Escalating to MLRO for assessment.', sar:false, na2:false, mlro:'', ref:''},
+  'f498m1':{sub:true, na1:false, aml:'Multiple correction pattern warrants MLRO review. Supporting rota records requested from client.', sar:false, na2:false, mlro:'', ref:''},
+  // May – SAR
+  'f527m1':{sub:true, na1:false, aml:'Pattern consistent with ghost employee fraud. Both employees confirmed non-existent via HR.', sar:true,  na2:false, mlro:'SAR submitted to NCA. Strong grounds for suspicion confirmed.', ref:'SAR-2026-0089'},
+  'f527m2':{sub:true, na1:false, aml:'Bank account churn on a single employee within a 30-day window.', sar:true,  na2:false, mlro:'Related activity included in SAR-2026-0089 filing.', ref:'SAR-2026-0089'},
+  // May – no action
+  'f831m1':{sub:false,na1:true,  aml:'New site opening confirmed by HR. Staff verified via onboarding records. Payroll timing explains absence of shift data. No suspicious activity.', sar:false, na2:false, mlro:'', ref:''},
+  // April – no action
+  'f455a1':{sub:false,na1:true,  aml:'Confirmed payroll admin error. Overpayment recovery process initiated. No suspicious activity.', sar:false, na2:false, mlro:'', ref:''},
+  // April – SAR
+  'f137a1':{sub:true, na1:false, aml:'Director self-approval override — third occurrence in six months. Escalated to MLRO.', sar:true,  na2:false, mlro:'SAR filed with NCA. Pattern consistent with misappropriation of funds.', ref:'SAR-2026-0071'},
+  'f137a2':{sub:true, na1:false, aml:'Shared address linked to unlisted recruitment agency. Potential layering risk.', sar:true,  na2:false, mlro:'Included as related intelligence in SAR-2026-0071.', ref:'SAR-2026-0071'},
+  // April – submitted
+  'f483a1':{sub:true, na1:false, aml:'Self-authorisation of own pay corrections is a clear control failure and potential abuse. Escalating.', sar:false, na2:false, mlro:'', ref:''},
+  'f483a2':{sub:true, na1:false, aml:'Overnight processing via shared generic login — four transactions, no named approver. High risk.', sar:false, na2:false, mlro:'', ref:''},
+  // April – no action
+  'f1343a1':{sub:false,na1:true, aml:'Backdated increase confirmed as contractual entitlement after review of original offer letter. No suspicious activity.', sar:false, na2:false, mlro:'', ref:''},
+  // March – SAR
+  'f455r1':{sub:true, na1:false, aml:'Ghost employee confirmed. 14 months of payments, zero activity. Referred to MLRO 28 Feb 2026.', sar:true,  na2:false, mlro:'SAR filed with NCA on 5 March 2026 (SAR-2026-0034). Law enforcement contact initiated.', ref:'SAR-2026-0034'},
+  // March – no action
+  'f137r1':{sub:false,na1:true,  aml:'High turnover confirmed as sector norm for Kitchen Porter at this site. Holiday pay calculations verified correct. No suspicious activity.', sar:false, na2:false, mlro:'', ref:''},
+  'f831r1':{sub:false,na1:true,  aml:'System error confirmed. Payroll admin failed to process termination correctly. Overpayment recovery underway. No suspicious activity.', sar:false, na2:false, mlro:'', ref:''},
+  // March – submitted
+  'f1305r1':{sub:true, na1:false, aml:'Rate over 60% above band maximum. Same user created record and processed payment — segregation of duties failure.', sar:false, na2:false, mlro:'', ref:''},
+  'f1305r2':{sub:true, na1:false, aml:'Shared emergency contacts across multiple new starters highly unusual. Possible coordinated fraudulent onboarding.', sar:false, na2:false, mlro:'', ref:''},
+};
+
+// ─── STATE ──────────────────────────────────────────────────
+
+let month   = 'May 2026';
+let view    = 'summary';  // 'summary' | 'detail'
+let detailId = null;
+let fCheckType = 'all';
+let fStatus    = 'all';
+
+const RS = {}; // review state keyed by flagId
+for(const [k,v] of Object.entries(SEED)) RS[k] = {...v};
+
+function rs(fid){
+  if(!RS[fid]) RS[fid]={sub:false,na1:false,aml:'',sar:false,na2:false,mlro:'',ref:''};
+  return RS[fid];
+}
+
+// ─── HELPERS ────────────────────────────────────────────────
+
+function cname(id){ return (CLIENTS.find(c=>c.id===id)||{}).name||''; }
+
+function deriveStatus(flags){
+  const ss = flags.map(f=>rs(f));
+  if(ss.some(s=>s.sar))  return 'sar';
+  if(ss.every(s=>s.na1)) return 'noaction';
+  if(ss.some(s=>s.sub))  return 'submitted';
+  return 'pending';
+}
+function sLabel(s){return{pending:'Pending review',submitted:'Submitted for review',sar:'SAR filed',noaction:'No action'}[s]||s;}
+function sBadge(s){return{pending:'badge b-pending',submitted:'badge b-submitted',sar:'badge b-sar',noaction:'badge b-noaction'}[s]||'badge';}
+function ftClass(t){return{pay:'ft-badge ft-pay',data:'ft-badge ft-data',head:'ft-badge ft-head'}[t]||'ft-badge';}
+function ftLabel(t){return{pay:'Pay anomaly',data:'Data integrity',head:'Headcount change'}[t]||t;}
+
+function stats(m){
+  const cs = MONTHLY[m]||[];
+  let flagged=cs.length, pending=0, sarN=0;
+  for(const c of cs){
+    const s=deriveStatus(c.flags);
+    if(s==='pending')   pending++;
+    if(s==='sar')       sarN++;
+  }
+  return {checked:600, flagged, pending, sar:sarN};
+}
+
+function findClientRecord(cid){ return (MONTHLY[month]||[]).find(c=>c.id===cid); }
+
+// ─── RENDER SUMMARY ─────────────────────────────────────────
+
+function renderSummary(){
+  view='summary'; detailId=null;
+  const st = stats(month);
+  const all = MONTHLY[month]||[];
+
+  const filtered = all.filter(c=>{
+    const s = deriveStatus(c.flags);
+    if(fCheckType!=='all' && !c.types.includes(fCheckType)) return false;
+    if(fStatus!=='all'    && s!==fStatus)                   return false;
+    return true;
+  });
+
+  const rows = filtered.map(c=>{
+    const s   = deriveStatus(c.flags);
+    const nm  = cname(c.id);
+    const pills = c.types.map(t=>`<span class="pill">${t}</span>`).join('');
+    return `<tr onclick="goDetail(${c.id})">
+      <td>${c.id}</td>
+      <td><strong>${nm}</strong></td>
+      <td><span class="badge b-count">${c.flags.length}</span></td>
+      <td>${pills}</td>
+      <td><span class="${sBadge(s)}" id="sb-${c.id}">${sLabel(s)}</span></td>
+      <td>${c.last}</td>
+      <td><a class="rev-link" onclick="event.stopPropagation();goDetail(${c.id})" href="#">Review →</a></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" class="no-results">No clients match the selected filters.</td></tr>`;
+
+  document.getElementById('main').innerHTML = `
+<div class="page-title">AML Checks</div>
+<div class="page-subtitle">Anti-money laundering compliance checks across your bureau clients.</div>
+
+<div class="stat-cards">
+  <div class="stat-card"><div class="stat-label">Clients checked</div><div class="stat-value teal">${st.checked}</div></div>
+  <div class="stat-card"><div class="stat-label">Clients with flags</div><div class="stat-value amber">${st.flagged}</div></div>
+  <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value">${st.pending}</div></div>
+  <div class="stat-card"><div class="stat-label">SARs filed this tax year</div><div class="stat-value red">${st.sar}</div></div>
+</div>
+
+<div class="filters-row">
+  <div class="sel-wrap">
+    <select class="csel" id="f-type" onchange="onFilter()">
+      <option value="all">All check types</option>
+      <option value="Pay value anomalies"    ${fCheckType==='Pay value anomalies'    ?'selected':''}>Pay value anomalies</option>
+      <option value="Employee data integrity"${fCheckType==='Employee data integrity'?'selected':''}>Employee data integrity</option>
+      <option value="Headcount changes"      ${fCheckType==='Headcount changes'      ?'selected':''}>Headcount changes</option>
+    </select>
+  </div>
+  <div class="sel-wrap">
+    <select class="csel" id="f-status" onchange="onFilter()">
+      <option value="all">All statuses</option>
+      <option value="pending"  ${fStatus==='pending'  ?'selected':''}>Pending review</option>
+      <option value="submitted"${fStatus==='submitted'?'selected':''}>Submitted for review</option>
+      <option value="sar"      ${fStatus==='sar'      ?'selected':''}>SAR filed</option>
+      <option value="noaction" ${fStatus==='noaction' ?'selected':''}>No action</option>
+    </select>
+  </div>
+  <div class="sel-wrap">
+    <select class="csel" id="f-month" onchange="onMonth()">
+      <option value="May 2026"  ${month==='May 2026'  ?'selected':''}>May 2026</option>
+      <option value="April 2026"${month==='April 2026'?'selected':''}>April 2026</option>
+      <option value="March 2026"${month==='March 2026'?'selected':''}>March 2026</option>
+    </select>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn btn-teal">&#9654;&#xFE0E; Run checks</button>
+  <button class="btn btn-outline">&#8659; Export</button>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Group ID</th><th>Client name</th><th>Flags</th>
+      <th>Check types</th><th>Status</th><th>Last checked</th><th>Review</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+</div>`;
+}
+
+// ─── RENDER DETAIL ──────────────────────────────────────────
+
+function renderDetail(cid){
+  view='detail'; detailId=cid;
+  const rec = findClientRecord(cid);
+  if(!rec){renderSummary();return;}
+  const nm  = cname(cid);
+  const ovs = deriveStatus(rec.flags);
+
+  const cards = rec.flags.map(fid=>{
+    const f  = FLAGS[fid]; if(!f) return '';
+    const r  = rs(fid);
+    const locked = !r.sub;
+    return `
+<div class="flag-card">
+  <div class="flag-card-hdr">
+    <span class="${ftClass(f.type)}">${ftLabel(f.type)}</span>
+    <strong>${f.check}</strong>
+  </div>
+  <div class="flag-card-body">
+    <p class="flag-detail">${f.detail}</p>
+    <div class="workflow">
+
+      <div class="stage" id="s1-${fid}">
+        <div class="stage-title">Stage 1 — AML Owner</div>
+        <div class="chk-row">
+          <input type="checkbox" id="sub-${fid}" ${r.sub?'checked':''} onchange="onSub('${fid}',this.checked)">
+          <label for="sub-${fid}">Submit for review (passes to MLRO)</label>
+        </div>
+        <div class="chk-row">
+          <input type="checkbox" id="na1-${fid}" ${r.na1?'checked':''} onchange="onNa1('${fid}',this.checked)">
+          <label for="na1-${fid}">No action (close flag)</label>
+        </div>
+        <span class="field-label">AML owner notes</span>
+        <textarea class="rnotes" id="aml-${fid}" placeholder="Record your reasoning — this note will be retained as part of the audit record." oninput="rs('${fid}').aml=this.value">${r.aml}</textarea>
+      </div>
+
+      <div class="stage${locked?' locked':''}" id="s2-${fid}">
+        <div class="stage-title">Stage 2 — MLRO Decision</div>
+        <div class="chk-row">
+          <input type="checkbox" id="sar-${fid}" ${r.sar?'checked':''} onchange="onSar('${fid}',this.checked)">
+          <label for="sar-${fid}">SAR filed</label>
+        </div>
+        <div class="chk-row">
+          <input type="checkbox" id="na2-${fid}" ${r.na2?'checked':''} onchange="onNa2('${fid}',this.checked)">
+          <label for="na2-${fid}">No action</label>
+        </div>
+        <div id="sarwrap-${fid}" style="${r.sar?'':'display:none'}">
+          <span class="field-label">SAR reference number</span>
+          <input type="text" class="sar-ref" id="ref-${fid}" value="${r.ref}" placeholder="e.g. SAR-2026-0001" oninput="rs('${fid}').ref=this.value">
+        </div>
+        <span class="field-label">MLRO notes</span>
+        <textarea class="rnotes" id="mlro-${fid}" placeholder="Record your reasoning — this note will be retained as part of the audit record." oninput="rs('${fid}').mlro=this.value">${r.mlro}</textarea>
+      </div>
+
+    </div>
+    <div class="retention"><span>&#9432;</span><span>This record will be retained until the legal retention period is confirmed. It cannot be deleted.</span></div>
+  </div>
+</div>`;
+  }).join('');
+
+  document.getElementById('main').innerHTML = `
+<button class="back-btn" onclick="renderSummary()">&#8592; Back to AML Checks</button>
+<div class="detail-header">
+  <div>
+    <div class="detail-name">${nm} &nbsp;<span class="${sBadge(ovs)}" id="detail-badge" style="font-size:13px;vertical-align:middle">${sLabel(ovs)}</span></div>
+    <div class="detail-gid">Group ID: ${cid}</div>
+  </div>
+  <button class="btn btn-outline">&#8659; Export client record</button>
+</div>
+${cards}`;
+}
+
+// ─── BADGE SYNC ─────────────────────────────────────────────
+
+function syncBadges(fid){
+  const rec = (MONTHLY[month]||[]).find(c=>c.flags.includes(fid));
+  if(!rec) return;
+  const s = deriveStatus(rec.flags);
+  // summary badge (exists when back on summary page)
+  const sb = document.getElementById('sb-'+rec.id);
+  if(sb){sb.className=sBadge(s);sb.textContent=sLabel(s);}
+  // detail header badge
+  const db = document.getElementById('detail-badge');
+  if(db){db.className=sBadge(s);db.textContent=sLabel(s);}
+}
+
+// ─── HANDLERS ───────────────────────────────────────────────
+
+function onMonth(){ month=document.getElementById('f-month').value; renderSummary(); }
+function onFilter(){ fCheckType=document.getElementById('f-type').value; fStatus=document.getElementById('f-status').value; renderSummary(); }
+function goDetail(cid){ renderDetail(cid); }
+
+function onSub(fid, checked){
+  const r=rs(fid); r.sub=checked;
+  if(checked){r.na1=false; const el=document.getElementById('na1-'+fid); if(el) el.checked=false;}
+  const s2=document.getElementById('s2-'+fid);
+  if(s2) s2.classList.toggle('locked',!checked);
+  syncBadges(fid);
+}
+
+function onNa1(fid, checked){
+  const r=rs(fid); r.na1=checked;
+  if(checked){
+    r.sub=false;
+    const el=document.getElementById('sub-'+fid); if(el) el.checked=false;
+    const s2=document.getElementById('s2-'+fid); if(s2) s2.classList.add('locked');
+  }
+  syncBadges(fid);
+}
+
+function onSar(fid, checked){
+  const r=rs(fid); r.sar=checked;
+  if(checked){r.na2=false; const el=document.getElementById('na2-'+fid); if(el) el.checked=false;}
+  const wrap=document.getElementById('sarwrap-'+fid);
+  if(wrap) wrap.style.display=checked?'block':'none';
+  syncBadges(fid);
+}
+
+function onNa2(fid, checked){
+  const r=rs(fid); r.na2=checked;
+  if(checked){r.sar=false; const el=document.getElementById('sar-'+fid); if(el) el.checked=false;}
+  syncBadges(fid);
+}
+
+// ─── INIT ───────────────────────────────────────────────────
+renderSummary();
+</script>
+</body>
+</html>
