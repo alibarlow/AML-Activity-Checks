@@ -19,12 +19,21 @@ body{font-family:Arial,sans-serif;font-size:13px;color:#333;background:#f4f5f7;d
 .page-title{font-size:18px;font-weight:bold;color:#222;margin-bottom:4px}
 .page-subtitle{font-size:13px;color:#666;margin-bottom:20px}
 .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
-.stat-card{background:white;border-radius:4px;padding:18px 20px;border:1px solid #e0e0e0}
+.stat-card{background:white;border-radius:4px;padding:18px 20px;border:1px solid #e0e0e0;cursor:pointer;transition:box-shadow .15s,border-color .15s,transform .1s}
+.stat-card:hover{box-shadow:0 2px 10px rgba(0,0,0,.1);border-color:#aaa}
+.stat-card.card-active{border-color:#1a9e8a;box-shadow:0 0 0 2px rgba(26,158,138,.25)}
+.stat-card.card-active .stat-label{color:#1a9e8a}
+.stat-card-arrow{float:right;font-size:16px;color:#ccc;margin-top:2px;transition:color .15s}
+.stat-card:hover .stat-card-arrow,.stat-card.card-active .stat-card-arrow{color:#1a9e8a}
 .stat-label{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
 .stat-value{font-size:30px;font-weight:bold;color:#222}
 .stat-value.teal{color:#1a9e8a}
 .stat-value.amber{color:#e67e00}
 .stat-value.red{color:#c0392b}
+.table-context{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f0faf8;border:1px solid #c8e8e3;border-radius:4px 4px 0 0;border-bottom:none;font-size:12px;color:#1a9e8a;font-weight:bold}
+.table-context span{color:#555;font-weight:normal;margin-left:6px}
+.clear-card-filter{background:none;border:none;color:#1a9e8a;font-size:12px;cursor:pointer;text-decoration:underline;font-family:Arial}
+.clear-card-filter:hover{color:#158a78}
 .filters-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
 .sel-wrap{position:relative;display:inline-block}
 .sel-wrap::after{content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #555;pointer-events:none}
@@ -254,6 +263,7 @@ let view    = 'summary';  // 'summary' | 'detail'
 let detailId = null;
 let fCheckType = 'all';
 let fStatus    = 'all';
+let activeCard = null; // 'all' | 'flagged' | 'pending' | 'sar'
 
 const RS = {}; // review state keyed by flagId
 for(const [k,v] of Object.entries(SEED)) RS[k] = {...v};
@@ -299,10 +309,14 @@ function renderSummary(){
   const st = stats(month);
   const all = MONTHLY[month]||[];
 
+  // card filter overrides status dropdown when active
+  const effectiveStatus = activeCard==='pending' ? 'pending' : activeCard==='sar' ? 'sar' : fStatus;
+
   const filtered = all.filter(c=>{
     const s = deriveStatus(c.flags);
+    if(activeCard==='flagged' || activeCard==='all') { /* show all */ }
+    else if(effectiveStatus!=='all' && s!==effectiveStatus) return false;
     if(fCheckType!=='all' && !c.types.includes(fCheckType)) return false;
-    if(fStatus!=='all'    && s!==fStatus)                   return false;
     return true;
   });
 
@@ -326,10 +340,26 @@ function renderSummary(){
 <div class="page-subtitle">Anti-money laundering compliance checks across your bureau clients.</div>
 
 <div class="stat-cards">
-  <div class="stat-card"><div class="stat-label">Clients checked</div><div class="stat-value teal">${st.checked}</div></div>
-  <div class="stat-card"><div class="stat-label">Clients with flags</div><div class="stat-value amber">${st.flagged}</div></div>
-  <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value">${st.pending}</div></div>
-  <div class="stat-card"><div class="stat-label">SARs filed this tax year</div><div class="stat-value red">${st.sar}</div></div>
+  <div class="stat-card${activeCard==='all'?' card-active':''}" onclick="onCardClick('all')">
+    <div class="stat-card-arrow">&#8250;</div>
+    <div class="stat-label">Clients checked</div>
+    <div class="stat-value teal">${st.checked}</div>
+  </div>
+  <div class="stat-card${activeCard==='flagged'?' card-active':''}" onclick="onCardClick('flagged')">
+    <div class="stat-card-arrow">&#8250;</div>
+    <div class="stat-label">Clients with flags</div>
+    <div class="stat-value amber">${st.flagged}</div>
+  </div>
+  <div class="stat-card${activeCard==='pending'?' card-active':''}" onclick="onCardClick('pending')">
+    <div class="stat-card-arrow">&#8250;</div>
+    <div class="stat-label">Pending review</div>
+    <div class="stat-value">${st.pending}</div>
+  </div>
+  <div class="stat-card${activeCard==='sar'?' card-active':''}" onclick="onCardClick('sar')">
+    <div class="stat-card-arrow">&#8250;</div>
+    <div class="stat-label">SARs filed this tax year</div>
+    <div class="stat-value red">${st.sar}</div>
+  </div>
 </div>
 
 <div class="filters-row">
@@ -362,7 +392,11 @@ function renderSummary(){
   <button class="btn btn-outline">&#8659; Export</button>
 </div>
 
-<div class="table-wrap">
+${activeCard ? `<div class="table-context">
+  <div>${{all:'Showing all clients checked',flagged:'Showing clients with flags',pending:'Showing clients pending review',sar:'Showing clients with SARs filed'}[activeCard]}<span>(${filtered.length} client${filtered.length!==1?'s':''})</span></div>
+  <button class="clear-card-filter" onclick="onCardClick(null)">&#10005; Clear filter</button>
+</div>` : ''}
+<div class="table-wrap" style="${activeCard?'border-radius:0 0 4px 4px':''}">
   <table>
     <thead><tr>
       <th>Group ID</th><th>Client name</th><th>Flags</th>
@@ -465,6 +499,7 @@ function syncBadges(fid){
 function onMonth(){ month=document.getElementById('f-month').value; renderSummary(); }
 function onFilter(){ fCheckType=document.getElementById('f-type').value; fStatus=document.getElementById('f-status').value; renderSummary(); }
 function goDetail(cid){ renderDetail(cid); }
+function onCardClick(type){ activeCard = (activeCard===type) ? null : type; renderSummary(); }
 
 function onSub(fid, checked){
   const r=rs(fid); r.sub=checked;
